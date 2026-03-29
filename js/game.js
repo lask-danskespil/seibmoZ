@@ -14,6 +14,9 @@ const floorMaterial = new THREE.MeshBasicMaterial( { map: new THREE.TextureLoade
 const frames = 60;
 const zombieVelocity = 2;
 const runnerVelocity = 6;
+const zombieCollisionRadius = 1.8;
+const zombieCollisionRadiusSq = zombieCollisionRadius * zombieCollisionRadius;
+const zombieSpawnStep = 2.4;
 
 const clock = new THREE.Clock();
 
@@ -116,7 +119,8 @@ var createWorld = function () {
   footprint = ModelHelper.createFootprint();
 
   ModelHelper.createSpawn();
-  ModelHelper.createZombie(0,-10);
+  var initialSpawn = getZombieSpawnPosition();
+  ModelHelper.createZombie(initialSpawn.x, initialSpawn.z);
 
 };
 
@@ -140,6 +144,41 @@ function checkCollision(x,z) {
 
   return false;
 };
+
+function checkZombieOverlap(x, z, zombieIndex, movedPositions) {
+  for (var i = 0; i < zombies.length; i++) {
+    if (i === zombieIndex) {
+      continue;
+    }
+
+    var otherPos = movedPositions && movedPositions[i] ? movedPositions[i] : zombies[i].position;
+    var dx = x - otherPos.x;
+    var dz = z - otherPos.z;
+    var distSq = dx * dx + dz * dz;
+
+    if (distSq < zombieCollisionRadiusSq) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function getZombieSpawnPosition() {
+  var spawnX = 0;
+  var spawnZ = -10;
+
+  for (var i = 0; i < 40; i++) {
+    if (!checkCollision(spawnX, spawnZ) && !checkZombieOverlap(spawnX, spawnZ, -1, null)) {
+      return { x: spawnX, z: spawnZ };
+    }
+
+    // Queue zombies behind the spawn marker when front positions are occupied.
+    spawnZ -= zombieSpawnStep;
+  }
+
+  return { x: 0, z: -10 };
+}
 
 var animate = function () {
   requestAnimationFrame( animate );
@@ -192,14 +231,25 @@ var animate = function () {
       footprint.position.z -= dZ;
     }
 
-    zombies.forEach(function (item) {
+    var movedZombiePositions = [];
+    for (var zombieIndex = 0; zombieIndex < zombies.length; zombieIndex++) {
+      var item = zombies[zombieIndex];
       var zombieX = footprint.position.x - item.position.x;
       var zombieZ = footprint.position.z - item.position.z;
       var zAngle = Math.atan2(zombieX, zombieZ) - Math.PI * 0.5;
 
       item.rotation.y = zAngle + Math.PI * 0.5;
-      item.position.x += (Math.cos(zAngle) * zombieVelocity) / frames;
-      item.position.z -= (Math.sin(zAngle) * zombieVelocity) / frames;
+      var zombieNextX = item.position.x + (Math.cos(zAngle) * zombieVelocity) / frames;
+      var zombieNextZ = item.position.z - (Math.sin(zAngle) * zombieVelocity) / frames;
+
+      var zombieBlocked = checkCollision(zombieNextX, zombieNextZ) || checkZombieOverlap(zombieNextX, zombieNextZ, zombieIndex, movedZombiePositions);
+
+      if (!zombieBlocked) {
+        item.position.x = zombieNextX;
+        item.position.z = zombieNextZ;
+      }
+
+      movedZombiePositions[zombieIndex] = { x: item.position.x, z: item.position.z };
 
       if (Math.sqrt(zombieX*zombieX + zombieZ*zombieZ) < 2.8) {
         gameCommand = 'gameover';
@@ -212,7 +262,7 @@ var animate = function () {
       }
 
       //zombies collide with obsicals or each other?
-    });
+    }
 
     if (personCommand === 'run') {
       if (velocity < runnerVelocity) {
@@ -413,7 +463,8 @@ document.addEventListener('click', function (event) {
       if (gameCommand === 'run') {
         if (sec % 15 == 0) {
           //zombieCounter.innerHTML = zombies.length + 1;
-          ModelHelper.createZombie(0,-10);
+          var spawnPos = getZombieSpawnPosition();
+          ModelHelper.createZombie(spawnPos.x, spawnPos.z);
 
           createBoxes(10);
         }
