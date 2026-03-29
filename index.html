@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>seibmoZ</title>
+    <link rel="stylesheet" type="text/css" href="style/main.css">
+    <link rel="stylesheet" type="text/css" href="style/intro.css">
+    <link rel="stylesheet" type="text/css" href="style/game.css">
+  </head>
+  <body>
+    <div id="loader">
+      <span class="helper"></span>
+      <img src="assets/zombie-icon.png" />
+    </div>
+
+    <div id="intro">
+      <div class="intro__title">SEIBMOZ</div>
+
+      <div class="intro__sky"></div>
+
+      <div class="intro__buildings parallax--first"></div>
+      <div class="intro__buildings parallax--second"></div>
+
+      <div class="intro__fog parallax--first"></div>
+      <div class="intro__fog parallax--second"></div>
+
+      <div class="intro__buildings parallax--first building--opacity"></div>
+      <div class="intro__buildings parallax--second building--opacity"></div>
+
+      <div class="intro__scene">
+
+
+
+
+
+
+        <div class="intro__wall parallax--first"></div>
+        <div class="intro__wall parallax--second"></div>
+
+        <div class="intro__noise parallax--first"></div>
+        <div class="intro__noise parallax--second"></div>
+
+
+        <div class="intro__sidewalk"></div>
+        <div class="intro__street"></div>
+        <div class="intro__graffiti"></div>
+        <div class="intro__cardboard"></div>
+
+        <div class="intro__running"></div>
+        <div class="intro__running--shadow"></div>
+        <div class="intro__start"><img id="intro__start" src="assets/playbutton.png"= /></div>
+    </div>
+
+    </div>
+    <div id="game">
+      <div class="game__title">SEIBMOZ</div>
+      <div id="game__counter">00:00</div>
+
+      <div class="game__start" id="game__start1">1</div>
+      <div class="game__start" id="game__start2">2</div>
+      <div class="game__start" id="game__start3">3</div>
+
+      <div id="game__gameover">GAME OVER</div>
+
+      <div id="compass"><img src="assets/compass2.png" /></div>
+      <div id="info"></div>
+
+      <div id="game__touchpad"></div>
+      <div id="canvas"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/110/three.js"></script>
+    <!-- <script src="js/three.js"></script> -->
+    <script src="js/ModelHelper.js"></script>
+    <script src="js/GLTFLoader.js"></script>
+    <script src="js/game.js"></script>
+  </body>
+</html>
