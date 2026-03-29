@@ -12,6 +12,10 @@ function ModelHelper() {
   const box6Material = new THREE.MeshBasicMaterial( { map: new THREE.TextureLoader().load('assets/box_6.png') } );
 
   const brickMaterial = new THREE.MeshBasicMaterial( { map: new THREE.TextureLoader().load('assets/bricks-light.jpg') } );
+  const zombieModelPath = 'assets/zombie.glb';
+  var zombieTemplate = null;
+  var zombieLoading = false;
+  var pendingZombieSpawns = [];
 
   //copied code
   var random = function (from, to) {
@@ -58,26 +62,80 @@ function ModelHelper() {
   }
 
   this.createZombie = function (x,y) {
+    var createFallbackZombie = function (spawnX, spawnY) {
+      var geometry = new THREE.CylinderGeometry(0.7, 0.8, 2.2, 8);
+      var material = new THREE.MeshBasicMaterial({ color: 0x4d8b40 });
+      var fallback = new THREE.Mesh(geometry, material);
+      fallback.position.set(spawnX, 1.1, spawnY);
+      scene.add(fallback);
+      zombies.push(fallback);
+    };
+
+    var createZombieInstance = function (sourceModel, spawnX, spawnY) {
+      var model = sourceModel.clone(true);
+
+      var initialBox = new THREE.Box3().setFromObject(model);
+      var initialSize = new THREE.Vector3();
+      initialBox.getSize(initialSize);
+
+      // Keep different GLB assets at a predictable gameplay size.
+      if (initialSize.y > 0) {
+        var scaleFactor = 2.2 / initialSize.y;
+        model.scale.setScalar(scaleFactor);
+      }
+
+      model.traverse(function (child) {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+
+          if (child.material && child.material.isMeshStandardMaterial) {
+            child.material.metalness = 0.05;
+            child.material.roughness = 0.9;
+          }
+        }
+      });
+
+      var finalBox = new THREE.Box3().setFromObject(model);
+      model.position.set(spawnX, 0, spawnY);
+      model.position.y = -finalBox.min.y + 0.05;
+
+      scene.add(model);
+      zombies.push(model);
+      return model;
+    };
+
+    var flushPendingZombies = function () {
+      pendingZombieSpawns.forEach(function (spawn) {
+        createZombieInstance(zombieTemplate, spawn.x, spawn.y);
+      });
+      pendingZombieSpawns = [];
+    };
+
+    if (zombieTemplate) {
+      return createZombieInstance(zombieTemplate, x, y);
+    }
+
+    pendingZombieSpawns.push({ x: x, y: y });
+
+    if (zombieLoading) {
+      return null;
+    }
+
+    zombieLoading = true;
 
     var loader = new THREE.GLTFLoader();
-    loader.load( 'assets/skod6.glb', function ( obj ) {
-    //loader.load( 'assets/parrot.glb', function ( obj ) {
-      
-      const model = obj.scene;
-      model.position.set(x,1,y);
-
-      // const animation = obj.animations[ 0 ];
-
-      // const mixer = new THREE.AnimationMixer( model );
-      // mixers.push( mixer );
-
-      // const action = mixer.clipAction( animation );
-      // action.play();
-
-      scene.add( model );
-      zombies.push(model);
-
-      return model;
+    loader.load(zombieModelPath, function (obj) {
+      zombieTemplate = obj.scene;
+      zombieLoading = false;
+      flushPendingZombies();
+    }, undefined, function () {
+      console.error('Could not load zombie model:', zombieModelPath);
+      pendingZombieSpawns.forEach(function (spawn) {
+        createFallbackZombie(spawn.x, spawn.y);
+      });
+      zombieLoading = false;
+      pendingZombieSpawns = [];
     });
 
     return null;
