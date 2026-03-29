@@ -180,6 +180,10 @@ function getZombieSpawnPosition() {
   return { x: 0, z: -10 };
 }
 
+function canZombieMoveTo(x, z, zombieIndex, movedPositions) {
+  return !checkCollision(x, z) && !checkZombieOverlap(x, z, zombieIndex, movedPositions);
+}
+
 var animate = function () {
   requestAnimationFrame( animate );
 
@@ -237,16 +241,29 @@ var animate = function () {
       var zombieX = footprint.position.x - item.position.x;
       var zombieZ = footprint.position.z - item.position.z;
       var zAngle = Math.atan2(zombieX, zombieZ) - Math.PI * 0.5;
+      var step = zombieVelocity / frames;
 
       item.rotation.y = zAngle + Math.PI * 0.5;
-      var zombieNextX = item.position.x + (Math.cos(zAngle) * zombieVelocity) / frames;
-      var zombieNextZ = item.position.z - (Math.sin(zAngle) * zombieVelocity) / frames;
+      var zombieNextX = item.position.x + (Math.cos(zAngle) * step);
+      var zombieNextZ = item.position.z - (Math.sin(zAngle) * step);
 
-      var zombieBlocked = checkCollision(zombieNextX, zombieNextZ) || checkZombieOverlap(zombieNextX, zombieNextZ, zombieIndex, movedZombiePositions);
-
-      if (!zombieBlocked) {
+      if (canZombieMoveTo(zombieNextX, zombieNextZ, zombieIndex, movedZombiePositions)) {
         item.position.x = zombieNextX;
         item.position.z = zombieNextZ;
+      } else {
+        // If a crate blocks the direct path, try to flow around it.
+        var detourAngles = [0.45, -0.45, 0.9, -0.9, 1.35, -1.35];
+        for (var detourIndex = 0; detourIndex < detourAngles.length; detourIndex++) {
+          var steerAngle = zAngle + detourAngles[detourIndex];
+          var detourX = item.position.x + (Math.cos(steerAngle) * step);
+          var detourZ = item.position.z - (Math.sin(steerAngle) * step);
+
+          if (canZombieMoveTo(detourX, detourZ, zombieIndex, movedZombiePositions)) {
+            item.position.x = detourX;
+            item.position.z = detourZ;
+            break;
+          }
+        }
       }
 
       movedZombiePositions[zombieIndex] = { x: item.position.x, z: item.position.z };
