@@ -104,6 +104,7 @@ var createWorld = function () {
   footprint = ModelHelper.createFootprint();
 
   ModelHelper.createSpawn();
+  ModelHelper.createZombie(0,-10);
 
 };
 
@@ -245,18 +246,26 @@ function keyPressed(e) {
 
   switch(e.key) {
     case 'ArrowLeft':
+    case 'a':
+    case 'A':
       e.preventDefault();
       moveLeft(rotateStep);
       break;
     case 'ArrowRight':
+    case 'd':
+    case 'D':
       e.preventDefault();
       moveRight(rotateStep);
       break;
     case 'ArrowDown':
+    case 's':
+    case 'S':
       e.preventDefault();
       personCommand = 'run';
       break;
     case 'ArrowUp':
+    case 'w':
+    case 'W':
       e.preventDefault();
       personCommand = 'stop';
       break;
