@@ -38,6 +38,13 @@ var audioIntro;
 
 var personCommand = '';
 var gameCommand = '';
+var keyState = {
+  left: false,
+  right: false,
+  run: false,
+  stop: false
+};
+var lastHudUpdate = 0;
 
 
 var lastDate = new Date();
@@ -66,6 +73,11 @@ var createScene = function () {
   var light = new THREE.HemisphereLight( 0xffffff, 0x444444 );
   light.position.set( 0, 200, 0 );
   scene.add( light );
+  scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+
+  var keyLight = new THREE.DirectionalLight(0xffffff, 0.75);
+  keyLight.position.set(20, 30, 10);
+  scene.add(keyLight);
 
   // Ground
   var mesh = new THREE.Mesh( new THREE.PlaneBufferGeometry( 200, 200 ), floorMaterial );
@@ -145,6 +157,19 @@ var animate = function () {
   }
 
   if (gameCommand === 'run') {
+    if (keyState.left) {
+      moveLeft(0.05);
+    }
+    if (keyState.right) {
+      moveRight(0.05);
+    }
+
+    if (keyState.run) {
+      personCommand = 'run';
+    } else if (keyState.stop) {
+      personCommand = 'stop';
+    }
+
     //Animate zomies
     // const delta = clock.getDelta();
     // for ( const mixer of mixers ) {
@@ -212,10 +237,11 @@ var animate = function () {
   }
   lastDate = Date.now();
 
-  console.log('Framerate: ' + frameRate);
-
-  info.innerHTML = 'Framerate: ' + frameRate + ' - Angle: ' +  Math.floor(radians_to_degrees(angle));
-  info.innerHTML += '<br/>Zombies: ' + zombies.length;
+  if (Date.now() - lastHudUpdate > 250) {
+    info.innerHTML = 'Framerate: ' + frameRate + ' - Angle: ' +  Math.floor(radians_to_degrees(angle));
+    info.innerHTML += '<br/>Zombies: ' + zombies.length;
+    lastHudUpdate = Date.now();
+  }
 
   renderer.render( scene, camera );
 };
@@ -242,37 +268,64 @@ var moveRight = function (step) {
 };
 
 function keyPressed(e) {
-  const rotateStep = 0.1;
-
   switch(e.key) {
     case 'ArrowLeft':
     case 'a':
     case 'A':
       e.preventDefault();
-      moveLeft(rotateStep);
+      keyState.left = true;
       break;
     case 'ArrowRight':
     case 'd':
     case 'D':
       e.preventDefault();
-      moveRight(rotateStep);
+      keyState.right = true;
       break;
     case 'ArrowDown':
     case 's':
     case 'S':
       e.preventDefault();
-      personCommand = 'run';
+      keyState.run = true;
+      keyState.stop = false;
       break;
     case 'ArrowUp':
     case 'w':
     case 'W':
       e.preventDefault();
-      personCommand = 'stop';
+      keyState.stop = true;
+      keyState.run = false;
       break;
     }
 }
 
 document.body.addEventListener('keydown', keyPressed, false);
+
+function keyReleased(e) {
+  switch(e.key) {
+    case 'ArrowLeft':
+    case 'a':
+    case 'A':
+      keyState.left = false;
+      break;
+    case 'ArrowRight':
+    case 'd':
+    case 'D':
+      keyState.right = false;
+      break;
+    case 'ArrowDown':
+    case 's':
+    case 'S':
+      keyState.run = false;
+      break;
+    case 'ArrowUp':
+    case 'w':
+    case 'W':
+      keyState.stop = false;
+      break;
+  }
+}
+
+document.body.addEventListener('keyup', keyReleased, false);
 
 
 
@@ -293,14 +346,11 @@ function swipedetect(el, callback){
       if (startX) {
         if (startX - currentX > - 75) {
           var factor = (startX - currentX) / 10000;
-          console.log('left:' + factor);
-
           moveLeft(factor);
         }
         
         if (startX - currentX < 75) {
           var factor = (currentX - startX) / 10000;
-          console.log('right:' + factor);
           moveRight(factor);
         }
       }

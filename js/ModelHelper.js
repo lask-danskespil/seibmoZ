@@ -12,6 +12,9 @@ function ModelHelper() {
   const box6Material = new THREE.MeshBasicMaterial( { map: new THREE.TextureLoader().load('assets/box_6.png') } );
 
   const brickMaterial = new THREE.MeshBasicMaterial( { map: new THREE.TextureLoader().load('assets/bricks-light.jpg') } );
+  var zombieTemplate = null;
+  var zombieIsLoading = false;
+  var zombieSpawnQueue = [];
 
   //copied code
   var random = function (from, to) {
@@ -58,21 +61,82 @@ function ModelHelper() {
   }
 
   this.createZombie = function (x,y) {
-    var loader = new THREE.GLTFLoader();
-    loader.load('assets/zombie.glb', function (obj) {
-      const model = obj.scene;
-      model.position.set(x,1,y);
+    var applyZombieMaterials = function (root) {
+      root.traverse(function (child) {
+        if (!child.isMesh || !child.material) {
+          return;
+        }
+
+        var applyToMaterial = function (material) {
+          if (!material) {
+            return;
+          }
+
+          if (material.color && material.color.r + material.color.g + material.color.b < 0.08) {
+            material.color.setHex(0x5f7f52);
+          }
+
+          if (material.emissive) {
+            material.emissive.setHex(0x1f1f1f);
+          }
+
+          if (material.isMeshStandardMaterial || material.isMeshPhysicalMaterial) {
+            material.metalness = 0.05;
+            material.roughness = 0.9;
+          }
+
+          material.needsUpdate = true;
+        };
+
+        if (Array.isArray(child.material)) {
+          child.material.forEach(applyToMaterial);
+        } else {
+          applyToMaterial(child.material);
+        }
+      });
+    };
+
+    var spawnZombie = function (spawnX, spawnY) {
+      var model = zombieTemplate.clone(true);
+      model.position.set(spawnX, 1, spawnY);
       scene.add(model);
       zombies.push(model);
       return model;
+    };
+
+    if (zombieTemplate) {
+      return spawnZombie(x, y);
+    }
+
+    zombieSpawnQueue.push({ x: x, y: y });
+
+    if (zombieIsLoading) {
+      return null;
+    }
+
+    zombieIsLoading = true;
+    var loader = new THREE.GLTFLoader();
+    loader.load('assets/zombie.glb', function (obj) {
+      zombieTemplate = obj.scene;
+      applyZombieMaterials(zombieTemplate);
+      zombieIsLoading = false;
+
+      zombieSpawnQueue.forEach(function (spawn) {
+        spawnZombie(spawn.x, spawn.y);
+      });
+      zombieSpawnQueue = [];
     }, undefined, function () {
       // Fallback so gameplay still works even if the GLB fails.
       var geometry = new THREE.CylinderGeometry(0.7, 0.8, 2.2, 8);
       var material = new THREE.MeshBasicMaterial({ color: 0x4d8b40 });
-      var fallback = new THREE.Mesh(geometry, material);
-      fallback.position.set(x, 1.1, y);
-      scene.add(fallback);
-      zombies.push(fallback);
+      zombieSpawnQueue.forEach(function (spawn) {
+        var fallback = new THREE.Mesh(geometry, material);
+        fallback.position.set(spawn.x, 1.1, spawn.y);
+        scene.add(fallback);
+        zombies.push(fallback);
+      });
+      zombieSpawnQueue = [];
+      zombieIsLoading = false;
     });
 
     return null;
