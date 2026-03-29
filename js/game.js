@@ -48,6 +48,7 @@ var keyState = {
   stop: false
 };
 var lastHudUpdate = 0;
+var restartButtonTimer = null;
 
 
 var lastDate = new Date();
@@ -119,8 +120,6 @@ var createWorld = function () {
   footprint = ModelHelper.createFootprint();
 
   ModelHelper.createSpawn();
-  var initialSpawn = getZombieSpawnPosition();
-  ModelHelper.createZombie(initialSpawn.x, initialSpawn.z);
 
 };
 
@@ -269,13 +268,24 @@ var animate = function () {
       movedZombiePositions[zombieIndex] = { x: item.position.x, z: item.position.z };
 
       if (Math.sqrt(zombieX*zombieX + zombieZ*zombieZ) < 2.8) {
-        gameCommand = 'gameover';
-        var gameover = document.getElementById('game__gameover');
-        gameover.style.display = 'block';
-        gameover.classList.add('gameover');
+        if (gameCommand !== 'gameover') {
+          gameCommand = 'gameover';
+          var gameover = document.getElementById('game__gameover');
+          var restartButton = document.getElementById('game__restart');
+          gameover.style.display = 'block';
+          gameover.classList.add('gameover');
 
-        document.getElementsByClassName('game__title')[0].classList.add('gameover');
-        document.getElementById('game__counter').classList.add('gameover');
+          document.getElementsByClassName('game__title')[0].classList.add('gameover');
+          document.getElementById('game__counter').classList.add('gameover');
+
+          if (restartButtonTimer) {
+            clearTimeout(restartButtonTimer);
+          }
+
+          restartButtonTimer = setTimeout(function () {
+            restartButton.style.display = 'block';
+          }, 6000);
+        }
       }
 
       //zombies collide with obsicals or each other?
@@ -440,6 +450,12 @@ function pad(num, size) {
 }
 
 document.addEventListener('click', function (event) {
+  if (event.target.matches('#game__restart')) {
+    event.preventDefault();
+    window.location.reload();
+    return;
+  }
+
   if (event.target.matches('#intro__start')) {
     event.preventDefault();
     gameCommand = 'ready-run';

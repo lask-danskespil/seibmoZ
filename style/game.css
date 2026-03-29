@@ -105,6 +105,27 @@ canvas {
   text-shadow: 0px 0px 6px #af111c;
 }
 
+#game__restart {
+  position: absolute;
+  z-index: 100;
+  left: 50%;
+  top: 22rem;
+  transform: translateX(-50%);
+  display: none;
+  border: 2px solid #af111c;
+  background-color: rgba(0,0,0,0.65);
+  color: #fff;
+  font-family: spookyFont, sans-serif;
+  font-size: 2.2rem;
+  text-shadow: 0px 0px 6px #af111c;
+  padding: 0.55rem 1.4rem;
+  cursor: pointer;
+}
+
+#game__restart:hover {
+  background-color: rgba(175,17,28,0.45);
+}
+
 .gameover {
   animation-delay: 5s;
   animation-name: gameover;
